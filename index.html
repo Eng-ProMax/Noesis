@@ -15,6 +15,7 @@
 :root[data-theme="beige"]{--bg:#f3ead9;--card:#fbf5e8;--text:#4a3b28;--accent:#b5793a;--border:#e0d2b6;--bad:#c4503a}
 :root[data-theme="black"]{--bg:#0f1115;--card:#1a1d24;--text:#eef1f6;--accent:#f0b429;--border:#2b303b;--bad:#ff6b6b}
 :root[data-theme="pink"]{--bg:#fff0f5;--card:#ffe4ec;--text:#5a2a3c;--accent:#e0719a;--border:#f5c6d6;--bad:#d64561}
+.nimg{display:inline-block;width:1em;height:1em;vertical-align:middle;background:currentColor;-webkit-mask:url(win-icon.png) center/contain no-repeat;mask:url(win-icon.png) center/contain no-repeat}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:.3s}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:5}
@@ -29,6 +30,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:14p
 nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
 nav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border:none;border-radius:16px;background:transparent;color:var(--text);opacity:.6;cursor:pointer;font-family:inherit;transition:.2s}
 nav button .ni{font-size:28px;line-height:1.15}
+nav button .ni .nimg{width:1.1em;height:1.1em}
 nav button .nl{font-size:14px;font-weight:700}
 nav button.active{opacity:1;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
 nav button.active::before{content:"";position:absolute;top:-9px;left:28%;right:28%;height:4px;border-radius:0 0 4px 4px;background:var(--accent)}
@@ -114,7 +116,7 @@ html[data-theme="black"] .blend .pic img{mix-blend-mode:normal}
 </header>
 
 <nav>
-  <button data-tab="win" class="active"><span class="ni"><img src="image.jpg" style="width: 24px; height: 24px;display: block; margin:0 auto"></span><span class="nl">النوافذ</span></button>
+  <button data-tab="win" class="active"><span class="ni"><i class="nimg"></i></span><span class="nl">النوافذ</span></button>
   <button data-tab="voice"><span class="ni">🎙️</span><span class="nl">التواصل</span></button>
 </nav>
 
@@ -135,7 +137,7 @@ const Q = {
 let WINS = [], PHRASES = [], UI = {};
 
 async function loadData(){
-  const h = {apikey:SUPABASE_KEY, Authorization:"Bearer "+SUPABASE_KEY};
+  const h = {apikey:SUPABASE_KEY};
   const get = p => fetch(API(p),{headers:h}).then(r=>{if(!r.ok)throw new Error("http");return r.json()});
   const [w,p,s] = await Promise.all([get(Q.win), get(Q.phr), get(Q.ui).catch(()=>[])]);
   UI = (Array.isArray(s) && s[0] && s[0].value) || {};
@@ -174,7 +176,7 @@ function applyUI(){
   el.textContent=css;
   document.querySelectorAll(".themes button").forEach(b=>{b.style.background=mergedTheme(b.dataset.t).bg});
   document.querySelector(".logo").innerHTML=ico("logo","🤟");
-  document.querySelector('nav [data-tab="win"] .ni').innerHTML=ico("win",<img src="image.jpg" style="width: 24px; height: 24px; display:block; margin:0 auto;">);
+  {const wv=(UI.icons||{}).win; document.querySelector('nav [data-tab="win"] .ni').innerHTML=(wv&&(wv.url||wv.emoji))?ico("win",""):'<i class="nimg"></i>';}
   document.querySelector('nav [data-tab="voice"] .ni').innerHTML=ico("voice","🎙️");
   const s={...DEF_STYLE,...(UI.style||{})};
   document.body.classList.toggle("flat",!!s.flat);
@@ -185,13 +187,14 @@ function applyUI(){
 /* ============ أدوات ============ */
 const $ = s => document.querySelector(s);
 const view = $("#view");
-function fb(img,txt){const s=document.createElement("span");s.className="emo";s.textContent=txt;img.replaceWith(s)}
+const isBell = t => String(t||"").replace(/\uFE0F/g,"")==="🛎";
+function fb(img,txt){const s=document.createElement("span");s.className="emo";if(isBell(txt))s.innerHTML='<i class="nimg"></i>';else s.textContent=txt;img.replaceWith(s)}
 window.fb = fb;
 const pic = o => {
   const e = esc(o.emoji||"🖼️");
   return o.img
     ? `<span class="pic"><img src="${esc(o.img)}" alt="" onerror="fb(this,'${e}')"></span>`
-    : `<span class="emo">${e}</span>`;
+    : `<span class="emo">${isBell(o.emoji)?'<i class="nimg"></i>':e}</span>`;
 };
 const nrm = s => String(s==null?"":s).replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g," ").replace(/\s+/g," ").trim();
 
@@ -218,7 +221,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 function showWins(){
   view.innerHTML = WINS.length
     ? `<div class="wgrid">${WINS.map(w=>`<div class="card wcard" data-w="${esc(w.id)}">${pic(w)}</div>`).join("")}</div>`
-    : `<div class="empty">image.jpg</div>`;
+    : `<div class="empty"><i class="nimg"></i></div>`;
   view.querySelectorAll("[data-w]").forEach(el=>el.onclick=()=>openWin(WINS.find(w=>w.id===el.dataset.w)));
 }
 function openWin(w){
@@ -520,7 +523,7 @@ async function warmCache(){
       ...PHRASES.map(p=>p.img),
       ...Object.values(UI.icons||{}).map(v=>v&&v.url)
     ].filter(u=>/^https?:\/\//i.test(u||"")))];
-    const h={apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY};
+    const h={apikey:SUPABASE_KEY};
     const rest=Object.values(Q).map(p=>({url:API(p),headers:h}));
     if(reg.active) reg.active.postMessage({type:"precache",urls:urls,rest:rest});
   }catch(e){}
@@ -531,4 +534,4 @@ loadData()
   .catch(()=>{view.innerHTML='<div class="empty">📴</div>'});
 </script>
 </body>
-  </html>
+</html>
