@@ -1,6 +1,6 @@
 <?php
 set_time_limit(0);
-$token = "PUT_YOUR_TOKEN_HERE"; // ضع توكن البوت هنا
+$token = "9194256607:AAFmZcoEO2xn_OoY4CpH499fQmh6J7WIgz4"; // ضع توكن البوت هنا
 $api = "https://telegram.org";
 $dataFile = "data.json";
 $offset = 0;
